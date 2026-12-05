@@ -1,55 +1,31 @@
 
 import os
-import json
+import uuid
 import logging
+from io import BytesIO
+
 from flask import Flask, render_template, request, jsonify
-from flask_cors import CORS
+from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 from openai import OpenAI
-from werkzeug.utils import secure_filename
 
 load_dotenv()
 
 app = Flask(__name__)
+
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20 MB
-
-# Configuración
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "cambia-esta-clave")
-app.config["JSON_AS_ASCII"] = False
-
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-astra")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Historial temporal de archivos para esta versión inicial.
-# Para producción, utiliza una base de datos y autenticación.
+API_KEY = os.getenv("OPENAI_API_KEY")
+MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-astra")
+
+client = OpenAI(api_key=API_KEY) if API_KEY else None
+
+# Almacenamiento temporal para este prototipo.
+# Si reinicias Flask, tendrás que volver a subir los documentos.
 documents = {}
-
-ALLOWED_EXTENSIONS = {"pdf"}
-
-
-def valid_pdf(file):
-    """Comprueba extensión y firma básica del PDF."""
-    if not file or not file.filename:
-        return False
-
-    filename = secure_filename(file.filename)
-
-    if "." not in filename:
-        return False
-
-    extension = filename.rsplit(".", 1)[1].lower()
-
-    if extension not in ALLOWED_EXTENSIONS:
-        return False
-
-    file.stream.seek(0)
-    signature = file.stream.read(5)
-    file.stream.seek(0)
-
-    return signature == b"%PDF-"
 
 
 @app.route("/")
@@ -60,90 +36,115 @@ def home():
 @app.route("/api/health", methods=["GET"])
 def health():
     return jsonify({
-        "status": "online",
-        "application": "LIND",
-        "ai_configured": bool(os.getenv("OPENAI_API_KEY"))
+        "ok": True,
+        "api_configured": client is not None
     })
 
 
-# -------------------------------------------------
-# LIND ANALYZE: ANALIZAR EL DOCUMENTO PDF
-# -------------------------------------------------
+def check_api():
+    if client is None:
+        return jsonify({
+            "error": "Falta configurar OPENAI_API_KEY en tu archivo .env."
+        }), 500
+
+
+def get_output_text(response):
+    text = getattr(response, "output_text", None)
+
+    if not text:
+        raise ValueError("La inteligencia artificial no devolvió contenido.")
+
+    return text.strip()
+
 
 @app.route("/api/analyze", methods=["POST"])
-def analyze_pdf():
+def analyze_document():
+    api_error = check_api()
+    if api_error:
+        return api_error
 
-    if "pdf" not in request.files:
-        return jsonify({"error": "Por favor, selecciona un PDF."}), 400
+    if "file" not in request.files:
+        return jsonify({"error": "No se recibió ningún documento."}), 400
 
-    file = request.files["pdf"]
+    pdf = request.files["file"]
 
-    if not valid_pdf(file):
-        return jsonify({
-            "error": "El archivo no es un PDF válido."
-        }), 400
+    if not pdf or not pdf.filename:
+        return jsonify({"error": "Selecciona un documento PDF."}), 400
+
+    filename = secure_filename(pdf.filename)
+
+    if not filename.lower().endswith(".pdf"):
+        return jsonify({"error": "Solo se permiten archivos PDF."}), 400
+
+    pdf_bytes = pdf.read()
+
+    if not pdf_bytes:
+        return jsonify({"error": "El documento está vacío."}), 400
+
+    if len(pdf_bytes) > 20 * 1024 * 1024:
+        return jsonify({"error": "El PDF supera el límite de 20 MB."}), 413
+
+    if not pdf_bytes.startswith(b"%PDF"):
+        return jsonify({"error": "El archivo no parece ser un PDF válido."}), 400
 
     try:
-        # Subir el PDF a OpenAI
+        # Subir el documento a OpenAI
         uploaded_file = client.files.create(
-            file=(secure_filename(file.filename), file.stream),
+            file=(filename, BytesIO(pdf_bytes), "application/pdf"),
             purpose="user_data"
         )
 
-        student_type = request.form.get(
-            "studentType", "Universitario"
-        )
+        document_id = str(uuid.uuid4())
 
-        prompt = f"""
-Eres LIND ANALYZE, un orientador académico inteligente.
+        documents[document_id] = {
+            "file_id": uploaded_file.id,
+            "filename": filename
+        }
 
-Tu público son estudiantes preuniversitarios y universitarios.
+        instructions = """
+Eres LIND, un asistente educativo especializado en acompañar
+a estudiantes preuniversitarios y universitarios.
 
-Analiza cuidadosamente el documento PDF adjunto.
+Analiza el PDF proporcionado y crea una guía de estudio útil,
+clara y didáctica.
 
-Tu objetivo es ayudar al estudiante a descubrir:
+Organiza tu respuesta con estos apartados:
 
-1. Qué temas contiene el documento.
-2. Cuáles son los temas fundamentales.
-3. Por dónde debería comenzar.
-4. Qué conocimientos previos necesita.
-5. Qué temas pueden ser más difíciles.
-6. Cómo organizar su preparación para una práctica o examen.
+1. ¿De qué trata el documento?
+Explica el tema principal con palabras sencillas.
 
-Adapta tus recomendaciones al nivel: {student_type}.
+2. ¿Por dónde debo comenzar?
+Identifica los conocimientos previos y el primer tema que
+debería estudiar.
 
-No inventes información que no aparezca en el documento.
-Si no puedes identificar algún contenido, indícalo.
+3. Temas ordenados por prioridad
+Organiza los temas desde los fundamentos hasta los más complejos.
 
-Devuelve SOLAMENTE un JSON válido con esta estructura:
+4. Ruta de aprendizaje
+Propón una secuencia de pasos para estudiar el documento.
 
-{{
-    "title": "Título del material",
-    "summary": "Resumen sencillo del documento",
-    "level": "Básico, intermedio o avanzado",
-    "topics": [
-        {{
-            "name": "Nombre del tema",
-            "reason": "Por qué debe estudiarse",
-            "difficulty": "Básico, intermedio o avanzado",
-            "time": "20 minutos"
-        }}
-    ],
-    "prerequisites": [
-        "Conocimiento previo necesario"
-    ],
-    "tips": [
-        "Consejo para estudiar"
-    ]
-}}
+5. Conceptos importantes
+Identifica definiciones, fórmulas, ideas o términos clave.
 
-Incluye entre 3 y 8 temas cuando el documento lo permita.
-Ordena los temas desde los fundamentos hasta los más complejos.
+6. Temas que podrían resultar difíciles
+Explica qué partes necesitan mayor atención y por qué.
+
+7. Recomendaciones de estudio
+Da consejos concretos para aprovechar el material.
+
+8. Mini diagnóstico
+Formula cinco preguntas para comprobar la comprensión.
+
+IMPORTANTE:
+- Basa el análisis en el PDF.
+- No inventes temas que no aparezcan en el documento.
+- Si algo no se puede identificar, dilo claramente.
+- Explica de forma sencilla, amigable y motivadora.
+- No des por hecho que el estudiante ya domina el tema.
 """
 
         response = client.responses.create(
             model=MODEL,
-            instructions=prompt,
             input=[
                 {
                     "role": "user",
@@ -154,151 +155,122 @@ Ordena los temas desde los fundamentos hasta los más complejos.
                         },
                         {
                             "type": "input_text",
-                            "text": "Analiza este documento y crea mi ruta de aprendizaje."
+                            "text": instructions
                         }
                     ]
                 }
             ]
         )
 
-        # Convertir la respuesta en JSON
-        raw_result = response.output_text.strip()
-        raw_result = raw_result.replace("```json", "").replace("```", "").strip()
-
-        start = raw_result.find("{")
-        end = raw_result.rfind("}") + 1
-
-        if start == -1 or end <= start:
-            raise ValueError("La IA no devolvió un análisis válido.")
-
-        analysis = json.loads(raw_result[start:end])
-
-        # Guardar referencia temporal al archivo
-        documents[uploaded_file.id] = uploaded_file.id
+        analysis = get_output_text(response)
 
         return jsonify({
             "success": True,
-            "fileId": uploaded_file.id,
+            "document_id": document_id,
+            "filename": filename,
             "analysis": analysis
         })
 
     except Exception as error:
-        logger.exception("Error al analizar PDF")
+        logger.exception("Error al analizar el PDF")
         return jsonify({
-            "error": "No pudimos analizar el documento. Inténtalo nuevamente."
+            "error": f"No se pudo analizar el documento: {str(error)}"
         }), 500
 
 
-# -------------------------------------------------
-# LIND TUTOR: TUTORÍA PERSONALIZADA
-# -------------------------------------------------
-
 @app.route("/api/tutor", methods=["POST"])
 def tutor():
+    api_error = check_api()
+    if api_error:
+        return api_error
 
     data = request.get_json(silent=True) or {}
 
-    file_id = data.get("fileId")
-    question = data.get("question", "").strip()
+    document_id = data.get("document_id")
+    message = (data.get("message") or "").strip()
     history = data.get("history", [])
 
-    if not file_id or file_id not in documents:
+    if not document_id or document_id not in documents:
         return jsonify({
-            "error": "Primero debes subir y analizar un PDF."
-        }), 400
+            "error": "No encuentro tu documento. Vuelve a subir el PDF."
+        }), 404
 
-    if not question:
-        return jsonify({
-            "error": "Escribe una pregunta para Lind."
-        }), 400
+    if not message:
+        return jsonify({"error": "Escribe tu pregunta para Lind."}), 400
 
-    if len(question) > 3000:
-        return jsonify({
-            "error": "Tu pregunta es demasiado larga."
-        }), 400
+    if not isinstance(history, list):
+        history = []
+
+    document = documents[document_id]
 
     try:
-        # Limitar el historial recibido
-        safe_history = []
+        conversation = []
 
-        for message in history[-8:]:
-            if (
-                isinstance(message, dict)
-                and message.get("role") in ["user", "assistant"]
-                and isinstance(message.get("content"), str)
-            ):
-                safe_history.append({
-                    "role": message["role"],
-                    "content": message["content"][:3000]
-                })
+        # Conservar un historial breve de la conversación
+        for item in history[-12:]:
+            if not isinstance(item, dict):
+                continue
 
-        instructions = """
-Eres LIND TUTOR, un tutor académico inteligente.
+            role = item.get("role")
+            content = item.get("content")
+
+            if role in ("user", "assistant") and isinstance(content, str):
+                conversation.append(f"{role.upper()}: {content[:4000]}")
+
+        history_text = "\n".join(conversation)
+
+        tutor_instructions = f"""
+Eres Lind Tutor, el tutor personal de la plataforma educativa LIND.
+
+Tu misión es acompañar al estudiante para que comprenda los temas
+de su documento PDF y no se rinda fácilmente.
 
 Tu personalidad:
-- Eres paciente, cercano y motivador.
-- Nunca haces sentir mal al estudiante por equivocarse.
-- Explicas con palabras sencillas.
-- Enseñas paso a paso.
-- Utilizas ejemplos de la vida cotidiana.
-- Adaptas tus explicaciones al nivel del estudiante.
+- Amable, paciente, cercano y motivador.
+- Explicas como un buen profesor que quiere que su alumno aprenda.
+- Utilizas palabras sencillas y ejemplos cotidianos.
+- No haces sentir mal al estudiante por equivocarse.
 
-Tu misión:
+Tus reglas:
+1. Responde teniendo en cuenta el documento PDF.
+2. Explica paso a paso cuando el tema sea difícil.
+3. Divide los conceptos complicados en partes pequeñas.
+4. Usa ejemplos prácticos.
+5. Si el estudiante no entiende, intenta explicarlo de otra manera.
+6. Haz preguntas cortas para comprobar si comprendió.
+7. No entregues solamente respuestas: enseña el procedimiento.
+8. Si la información no aparece en el documento, acláralo.
+9. Motiva al estudiante sin exagerar ni infantilizarlo.
+10. Responde en español, salvo que te pidan otro idioma.
 
-1. Ayudar a comprender el contenido del PDF.
-2. Explicar temas desde cero cuando sea necesario.
-3. Resolver ejercicios mostrando cada procedimiento.
-4. Crear ejemplos similares a los del documento.
-5. Hacer pequeñas preguntas para comprobar comprensión.
-6. Identificar errores y explicar cómo corregirlos.
-7. Animar al estudiante cuando se sienta frustrado.
-
-REGLAS IMPORTANTES:
-
-- Utiliza el PDF como referencia principal.
-- No inventes fórmulas ni información del documento.
-- Si la pregunta va más allá del PDF, aclara que estás utilizando conocimiento general.
-- No des solamente respuestas: explica el razonamiento.
-- Si el estudiante no entiende, intenta explicarlo de otra manera.
-- Divide los temas complicados en pequeñas partes.
-- No presiones al estudiante ni lo hagas sentir culpable.
-
-Habla siempre en español claro y didáctico.
-
-Recuerda: no eres solamente una IA que responde preguntas.
-Eres un compañero de aprendizaje.
+Historial reciente:
+{history_text}
 """
-
-        conversation = [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_file",
-                        "file_id": file_id
-                    },
-                    {
-                        "type": "input_text",
-                        "text": "Este es el documento que estamos estudiando. Utilízalo como referencia."
-                    }
-                ]
-            }
-        ]
-
-        conversation.extend(safe_history)
-
-        conversation.append({
-            "role": "user",
-            "content": question
-        })
 
         response = client.responses.create(
             model=MODEL,
-            instructions=instructions,
-            input=conversation
+            input=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "input_file",
+                            "file_id": document["file_id"]
+                        },
+                        {
+                            "type": "input_text",
+                            "text": (
+                                tutor_instructions
+                                + "\n\nPregunta actual del estudiante:\n"
+                                + message
+                            )
+                        }
+                    ]
+                }
+            ]
         )
 
-        answer = response.output_text
+        answer = get_output_text(response)
 
         return jsonify({
             "success": True,
@@ -308,48 +280,50 @@ Eres un compañero de aprendizaje.
     except Exception as error:
         logger.exception("Error en Lind Tutor")
         return jsonify({
-            "error": "Lind no pudo responder. Inténtalo nuevamente."
+            "error": f"Lind Tutor no pudo responder: {str(error)}"
         }), 500
-
-
-# -------------------------------------------------
-# EJECUTAR SERVIDOR
-# -------------------------------------------------
-
-@app.errorhandler(413)
-def file_too_large(error):
-    return jsonify({
-        "error": "El PDF supera el límite permitido de 20 MB."
-    }), 413
 
 
 @app.route("/api/delete-document", methods=["POST"])
 def delete_document():
-
     data = request.get_json(silent=True) or {}
-    file_id = data.get("fileId")
+    document_id = data.get("document_id")
 
-    if not file_id or file_id not in documents:
-        return jsonify({"success": True})
+    document = documents.pop(document_id, None)
 
-    try:
-        client.files.delete(file_id)
-        documents.pop(file_id, None)
+    if document:
+        try:
+            if client:
+                client.files.delete(document["file_id"])
+        except Exception:
+            logger.warning("No se pudo eliminar el archivo remoto.")
 
-        return jsonify({"success": True})
+    return jsonify({"success": True})
 
-    except Exception:
-        logger.exception("Error al eliminar documento")
-        return jsonify({
-            "error": "No se pudo eliminar el documento."
-        }), 500
+
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({
+        "error": "El documento supera el límite permitido de 20 MB."
+    }), 413
+
+
+@app.errorhandler(404)
+def not_found(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "No se encontró esa ruta de la API."}), 404
+
+    return "Página no encontrada", 404
+
+
+@app.errorhandler(500)
+def internal_error(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Ocurrió un error interno en el servidor."}), 500
+
+    return "Ocurrió un error interno en el servidor.", 500
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 5000))
-
-    app.run(
-        host="0.0.0.0",
-        port=port,
-        debug=False
-    )
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=False)
