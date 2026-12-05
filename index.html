@@ -1,770 +1,352 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LIND | Aprende a tu manera</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIND | Aprende a tu manera</title>
+  <!-- Si usas tu archivo CSS con @font-face, reemplaza estas 3 líneas por <link rel="stylesheet" href="tu-archivo.css"> -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --purple: #8057e8;
+      --purple-dark: #6540c7;
+      --pink: #ff8fb1;
+      --blue: #70c9f5;
+      --yellow: #ffdc75;
+      --ink: #30245b;
+      --muted: #81799b;
+      --bg: #fbf9ff;
+      --white: #ffffff;
+      --border: #eee8ff;
+    }
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    <style>
-        :root {
-            --purple: #8057e8;
-            --purple-dark: #6540c7;
-            --pink: #ff8fb1;
-            --blue: #70c9f5;
-            --yellow: #ffdc75;
-            --ink: #30245b;
-            --muted: #81799b;
-            --bg: #fbf9ff;
-            --white: #ffffff;
-            --border: #eee8ff;
-        }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
 
-        body {
-            font-family: 'Nunito', sans-serif;
-            background: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-        }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 7%;
+      background: white;
+      border-bottom: 1px solid var(--border);
+    }
 
-        button, input {
-            font: inherit;
-        }
+    .logo { font-size: 29px; font-weight: 900; color: var(--purple); letter-spacing: 1px; }
+    .logo span { color: var(--pink); }
+    .header-tag { color: var(--muted); font-size: 14px; font-weight: 700; }
 
-        button {
-            cursor: pointer;
-        }
+    .hero { text-align: center; padding: 55px 20px 35px; }
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 22px 7%;
-            background: white;
-            border-bottom: 1px solid var(--border);
-        }
+    .pill {
+      display: inline-block;
+      background: #f0eaff;
+      color: var(--purple-dark);
+      padding: 8px 17px;
+      border-radius: 30px;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
 
-        .logo {
-            font-size: 29px;
-            font-weight: 900;
-            color: var(--purple);
-            letter-spacing: 1px;
-        }
+    h1 { font-size: clamp(32px, 5vw, 51px); line-height: 1.15; font-weight: 900; margin-bottom: 15px; }
+    h1 span { color: var(--purple); }
+    .hero p { color: var(--muted); font-size: 17px; max-width: 650px; margin: auto; line-height: 1.7; }
 
-        .logo span {
-            color: var(--pink);
-        }
+    main { max-width: 1100px; margin: auto; padding: 10px 22px 70px; }
 
-        .header-tag {
-            color: var(--muted);
-            font-size: 14px;
-            font-weight: 700;
-        }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 25px;
+      padding: 30px;
+      margin-bottom: 25px;
+      box-shadow: 0 10px 35px rgba(87, 57, 150, 0.06);
+    }
 
-        .hero {
-            text-align: center;
-            padding: 55px 20px 35px;
-        }
+    .section-title { font-size: 23px; font-weight: 900; margin-bottom: 8px; }
+    .section-description { color: var(--muted); margin-bottom: 22px; line-height: 1.6; }
 
-        .pill {
-            display: inline-block;
-            background: #f0eaff;
-            color: var(--purple-dark);
-            padding: 8px 17px;
-            border-radius: 30px;
-            font-weight: 800;
-            font-size: 13px;
-            margin-bottom: 18px;
-        }
+    .upload-area {
+      border: 2px dashed #cdbaff;
+      background: #fcfaff;
+      border-radius: 23px;
+      padding: 45px 20px;
+      text-align: center;
+      transition: .2s;
+      cursor: pointer;
+    }
 
-        h1 {
-            font-size: clamp(32px, 5vw, 51px);
-            line-height: 1.15;
-            font-weight: 900;
-            margin-bottom: 15px;
-        }
+    .upload-area:hover,
+    .upload-area.dragover {
+      background: #f2ebff;
+      border-color: var(--purple);
+    }
 
-        h1 span {
-            color: var(--purple);
-        }
+    .book-icon { font-size: 48px; margin-bottom: 14px; }
+    .upload-area h2 { font-size: 23px; margin-bottom: 10px; }
+    .upload-area p { color: var(--muted); margin-bottom: 20px; }
 
-        .hero p {
-            color: var(--muted);
-            font-size: 17px;
-            max-width: 650px;
-            margin: auto;
-            line-height: 1.7;
-        }
+    .file-name {
+      display: block;
+      margin: 16px auto 0;
+      color: var(--purple-dark);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      max-width: 650px;
+    }
 
-        main {
-            max-width: 1100px;
-            margin: auto;
-            padding: 10px 22px 70px;
-        }
+    .upload-actions {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+    }
 
-        .card {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 25px;
-            padding: 30px;
-            margin-bottom: 25px;
-            box-shadow: 0 10px 35px rgba(87, 57, 150, 0.06);
-        }
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 15px 25px;
+      background: var(--purple);
+      color: white;
+      font-size: 17px;
+      font-weight: 900;
+      transition: .2s;
+    }
 
-        .section-title {
-            font-size: 23px;
-            font-weight: 900;
-            margin-bottom: 8px;
-        }
+    .btn:hover { background: var(--purple-dark); transform: translateY(-2px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn-secondary { background: #f0eaff; color: var(--purple-dark); }
+    .btn-secondary:hover { background: #e5d9ff; }
 
-        .section-description {
-            color: var(--muted);
-            margin-bottom: 22px;
-            line-height: 1.6;
-        }
+    .message {
+      padding: 15px 18px;
+      border-radius: 14px;
+      margin-top: 18px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
 
-        .upload-area {
-            border: 2px dashed #cdbaff;
-            background: #fcfaff;
-            border-radius: 23px;
-            padding: 45px 20px;
-            text-align: center;
-            transition: .2s;
-        }
+    .error { background: #fff0ef; color: #c83e39; }
+    .success { background: #edfff4; color: #21804b; }
+    .loading { color: var(--purple-dark); background: #f4efff; }
+    .hidden { display: none !important; }
 
-        .upload-area.dragover {
-            background: #f2ebff;
-            border-color: var(--purple);
-        }
+    .student-select { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
 
-        .book-icon {
-            font-size: 48px;
-            margin-bottom: 14px;
-        }
+    .student-option {
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 14px;
+      padding: 12px 18px;
+      color: var(--ink);
+      font-weight: 800;
+      transition: .15s;
+    }
 
-        .upload-area h2 {
-            font-size: 23px;
-            margin-bottom: 15px;
-        }
+    .student-option:hover { border-color: #cdbaff; }
 
-        .upload-area p {
-            color: var(--muted);
-            margin-bottom: 18px;
-        }
+    .student-option.active {
+      background: #f0eaff;
+      border-color: var(--purple);
+      color: var(--purple-dark);
+    }
 
-        .file-name {
-            display: block;
-            margin: 15px auto 0;
-            color: var(--muted);
-            overflow-wrap: anywhere;
-            max-width: 650px;
-        }
+    .result-content {
+      white-space: pre-wrap;
+      line-height: 1.85;
+      color: #51486e;
+      overflow-wrap: anywhere;
+    }
 
-        .btn {
-            border: none;
-            border-radius: 16px;
-            padding: 15px 25px;
-            background: var(--purple);
-            color: white;
-            font-size: 17px;
-            font-weight: 900;
-            transition: .2s;
-        }
+    .result-content h3 {
+      color: var(--purple-dark);
+      margin-top: 16px;
+      margin-bottom: 4px;
+      font-size: 19px;
+    }
 
-        .btn:hover {
-            background: var(--purple-dark);
-            transform: translateY(-2px);
-        }
+    .result-content strong,
+    .chat-message strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
 
-        .btn:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-            transform: none;
-        }
+    .tutor-card { background: linear-gradient(135deg, #f4efff, #fff3f7); }
+    .tutor-heading { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
 
-        .btn-secondary {
-            background: #f0eaff;
-            color: var(--purple-dark);
-        }
+    .tutor-avatar {
+      width: 58px;
+      height: 58px;
+      background: white;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      flex-shrink: 0;
+    }
 
-        .btn-secondary:hover {
-            background: #e5d9ff;
-        }
+    .chat-box {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      min-height: 240px;
+      max-height: 420px;
+      overflow-y: auto;
+      margin-bottom: 15px;
+      border: 1px solid var(--border);
+    }
 
-        .analyze-button {
-            margin-top: 30px;
-        }
+    .chat-message {
+      padding: 13px 16px;
+      border-radius: 17px;
+      max-width: 88%;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
 
-        .message {
-            padding: 15px 18px;
-            border-radius: 14px;
-            margin-top: 18px;
-            line-height: 1.5;
-            overflow-wrap: anywhere;
-        }
+    .bot-message { background: #f1ebff; margin-right: auto; }
+    .user-message { background: var(--purple); color: white; margin-left: auto; }
 
-        .error {
-            background: #fff0ef;
-            color: #c83e39;
-        }
+    .chat-form { display: flex; gap: 10px; }
 
-        .success {
-            background: #edfff4;
-            color: #21804b;
-        }
+    .chat-form input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #e5dcfa;
+      border-radius: 15px;
+      padding: 14px 16px;
+      outline: none;
+    }
 
-        .loading {
-            color: var(--purple-dark);
-            background: #f4efff;
-        }
+    .chat-form input:focus { border-color: var(--purple); }
+    .chat-form input:disabled { background: #f7f5fc; cursor: not-allowed; }
 
-        .hidden {
-            display: none !important;
-        }
+    footer { text-align: center; color: var(--muted); padding: 25px; font-size: 14px; }
 
-        .student-select {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 22px;
-        }
-
-        .student-option {
-            border: 1px solid var(--border);
-            background: white;
-            border-radius: 14px;
-            padding: 12px 18px;
-            color: var(--ink);
-            font-weight: 800;
-        }
-
-        .student-option.active {
-            background: #f0eaff;
-            border-color: var(--purple);
-            color: var(--purple-dark);
-        }
-
-        .result-content {
-            white-space: pre-wrap;
-            line-height: 1.85;
-            color: #51486e;
-            overflow-wrap: anywhere;
-        }
-
-        .result-content h3 {
-            color: var(--purple-dark);
-        }
-
-        .tutor-card {
-            background: linear-gradient(135deg, #f4efff, #fff3f7);
-        }
-
-        .tutor-heading {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .tutor-avatar {
-            width: 58px;
-            height: 58px;
-            background: white;
-            border-radius: 18px;
-            display: grid;
-            place-items: center;
-            font-size: 30px;
-        }
-
-        .chat-box {
-            background: white;
-            border-radius: 18px;
-            padding: 18px;
-            min-height: 240px;
-            max-height: 420px;
-            overflow-y: auto;
-            margin-bottom: 15px;
-            border: 1px solid var(--border);
-        }
-
-        .chat-message {
-            padding: 13px 16px;
-            border-radius: 17px;
-            max-width: 88%;
-            margin-bottom: 12px;
-            white-space: pre-wrap;
-            line-height: 1.6;
-            overflow-wrap: anywhere;
-        }
-
-        .bot-message {
-            background: #f1ebff;
-            margin-right: auto;
-        }
-
-        .user-message {
-            background: var(--purple);
-            color: white;
-            margin-left: auto;
-        }
-
-        .chat-form {
-            display: flex;
-            gap: 10px;
-        }
-
-        .chat-form input {
-            flex: 1;
-            min-width: 0;
-            border: 1px solid #e5dcfa;
-            border-radius: 15px;
-            padding: 14px 16px;
-            outline: none;
-        }
-
-        .chat-form input:focus {
-            border-color: var(--purple);
-        }
-
-        footer {
-            text-align: center;
-            color: var(--muted);
-            padding: 25px;
-            font-size: 14px;
-        }
-
-        @media (max-width: 600px) {
-            header {
-                padding: 18px 20px;
-            }
-
-            .header-tag {
-                display: none;
-            }
-
-            .card {
-                padding: 20px;
-            }
-
-            .upload-area {
-                padding: 35px 15px;
-            }
-
-            .chat-form {
-                flex-direction: column;
-            }
-
-            .chat-form .btn {
-                width: 100%;
-            }
-        }
-    </style>
+    @media (max-width: 600px) {
+      header { padding: 18px 20px; }
+      .header-tag { display: none; }
+      .card { padding: 20px; }
+      .upload-area { padding: 35px 15px; }
+      .chat-form { flex-direction: column; }
+      .chat-form .btn { width: 100%; }
+    }
+  </style>
 </head>
-
 <body>
 
-<header>
+  <header>
     <div class="logo">LIND<span>.</span></div>
     <div class="header-tag">Tu aprendizaje, a tu ritmo ✨</div>
-</header>
+  </header>
 
-<section class="hero">
+  <section class="hero">
     <div class="pill">✦ TU NUEVO COMPAÑERO DE ESTUDIO</div>
     <h1>Aprender puede ser<br><span>más sencillo.</span></h1>
     <p>
-        Sube tus apuntes, descubre por dónde comenzar y aprende
-        acompañado de una inteligencia artificial que cree en ti.
+      Sube tus apuntes, descubre por dónde comenzar y aprende acompañado de una inteligencia artificial que cree en ti.
     </p>
-</section>
+  </section>
 
-<main>
-
+  <main>
     <section class="card">
-        <h2 class="section-title">🌈 ¡Comencemos!</h2>
-        <p class="section-description">
-            Primero cuéntanos qué tipo de estudiante eres.
+      <h2 class="section-title">🌈 ¡Comencemos!</h2>
+      <p class="section-description">
+        Primero cuéntanos qué tipo de estudiante eres.
+      </p>
+
+      <div class="student-select">
+        <button type="button" class="student-option active" data-level="Preuniversitario">
+          🎓 Preuniversitario
+        </button>
+        <button type="button" class="student-option" data-level="Universitario">
+          📚 Universitario
+        </button>
+      </div>
+
+      <div class="upload-area" id="uploadArea">
+        <div class="book-icon">📚</div>
+        <h2>Sube o arrastra tu documento PDF</h2>
+        <p>
+          Selecciona tu separata, apuntes o material de examen. Máximo 20 MB.
         </p>
 
-        <div class="student-select">
-            <button class="student-option active" data-level="Preuniversitario">
-                🎓 Preuniversitario
-            </button>
+        <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
 
-            <button class="student-option" data-level="Universitario">
-                📚 Universitario
-            </button>
-        </div>
+        <button type="button" class="btn btn-secondary" id="selectButton">
+          Seleccionar documento
+        </button>
 
-        <div class="upload-area" id="uploadArea">
-            <div class="book-icon">📚</div>
-            <h2>Sube tu documento PDF</h2>
-            <p>
-                Selecciona tu separata, apuntes o material de examen.
-                Máximo 20 MB.
-            </p>
+        <span class="file-name" id="fileName">
+          Todavía no has seleccionado ningún archivo.
+        </span>
+      </div>
 
-            <input
-                type="file"
-                id="pdfInput"
-                accept=".pdf,application/pdf"
-                hidden
-            >
+      <div class="upload-actions">
+        <button type="button" class="btn" id="analyzeButton" disabled>
+          ✨ Analizar mi documento
+        </button>
+      </div>
 
-            <button class="btn" id="selectButton">
-                Seleccionar documento
-            </button>
-
-            <span class="file-name" id="fileName">
-                Todavía no has seleccionado ningún archivo.
-            </span>
-
-            <button class="btn analyze-button" id="analyzeButton" disabled>
-                ✨ Analizar mi documento
-            </button>
-        </div>
-
-        <div id="statusMessage" class="message hidden"></div>
+      <div id="statusMessage" class="message hidden"></div>
     </section>
 
     <section class="card hidden" id="analysisSection">
-        <h2 class="section-title">🧠 Tu análisis de aprendizaje</h2>
-        <p class="section-description">
-            Esta es tu guía personalizada para comenzar a estudiar.
-        </p>
-
-        <div id="analysisResult" class="result-content"></div>
+      <h2 class="section-title">🧠 Tu análisis de aprendizaje</h2>
+      <p class="section-description">
+        Esta es tu guía personalizada para comenzar a estudiar.
+      </p>
+      <div id="analysisResult" class="result-content"></div>
     </section>
 
     <section class="card tutor-card hidden" id="tutorSection">
-        <div class="tutor-heading">
-            <div class="tutor-avatar">🤖</div>
-            <div>
-                <h2 class="section-title">¡Hola! Soy Lind Tutor</h2>
-                <p>Estoy aquí para ayudarte a entenderlo todo 💜</p>
-            </div>
+      <div class="tutor-heading">
+        <div class="tutor-avatar">🤖</div>
+        <div>
+          <h2 class="section-title">¡Hola! Soy Lind Tutor</h2>
+          <p>Estoy aquí para ayudarte a entenderlo todo 💜</p>
         </div>
+      </div>
 
-        <div class="chat-box" id="chatBox">
-            <div class="chat-message bot-message">
-                ¡Holaaa! ✨ Ya tengo tu documento.
-                Puedes preguntarme lo que quieras.
-                Si algo no se entiende, lo explicamos de otra manera.
-                ¡No te rindas, vamos paso a paso!
-            </div>
-        </div>
+      <div class="chat-box" id="chatBox"></div>
 
-        <form class="chat-form" id="chatForm">
-            <input
-                type="text"
-                id="chatInput"
-                placeholder="Escribe tu pregunta aquí..."
-                autocomplete="off"
-                required
-            >
-
-            <button class="btn" id="sendButton" type="submit">
-                Enviar ✨
-            </button>
-        </form>
+      <form class="chat-form" id="chatForm">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Escribe tu pregunta aquí..."
+          autocomplete="off"
+          required
+        >
+        <button class="btn" id="sendButton" type="submit">
+          Enviar ✨
+        </button>
+      </form>
     </section>
+  </main>
 
-</main>
-
-<footer>
+  <footer>
     Hecho con 💜 para quienes nunca dejan de aprender. | LIND
-</footer>
+  </footer>
 
-<script>
+  <script>
     const pdfInput = document.getElementById("pdfInput");
     const selectButton = document.getElementById("selectButton");
     const analyzeButton = document.getElementById("analyzeButton");
     const fileName = document.getElementById("fileName");
     const statusMessage = document.getElementById("statusMessage");
-    const uploadArea = document.getElementById("uploadArea");
 
-    const analysisSection = document.getElementById("analysisSection");
-    const analysisResult = document.getElementById("analysisResult");
-    const tutorSection = document.getElementById("tutorSection");
-
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const chatBox = document.getElementById("chatBox");
-    const sendButton = document.getElementById("sendButton");
-
-    let selectedFile = null;
-    let documentId = null;
-    let studentLevel = "Preuniversitario";
-    let chatHistory = [];
-
-    // Seleccionar tipo de estudiante
-    document.querySelectorAll(".student-option").forEach(button => {
-        button.addEventListener("click", () => {
-            document.querySelectorAll(".student-option").forEach(option => {
-                option.classList.remove("active");
-            });
-
-            button.classList.add("active");
-            studentLevel = button.dataset.level;
-        });
-    });
-
-    // Abrir selector de PDF
-    selectButton.addEventListener("click", () => {
-        pdfInput.click();
-    });
-
-    // Seleccionar archivo
-    pdfInput.addEventListener("change", () => {
-        const file = pdfInput.files[0];
-
-        if (!file) return;
-
-        if (!file.name.toLowerCase().endsWith(".pdf")) {
-            showStatus("Selecciona un archivo PDF válido.", "error");
-            pdfInput.value = "";
-            return;
-        }
-
-        if (file.size > 20 * 1024 * 1024) {
-            showStatus("El archivo supera los 20 MB.", "error");
-            pdfInput.value = "";
-            return;
-        }
-
-        selectedFile = file;
-        documentId = null;
-        chatHistory = [];
-
-        fileName.textContent = "📎 " + file.name;
-        analyzeButton.disabled = false;
-
-        analysisSection.classList.add("hidden");
-        tutorSection.classList.add("hidden");
-
-        showStatus("¡Documento seleccionado correctamente! 💜", "success");
-    });
-
-    // Arrastrar y soltar PDF
-    uploadArea.addEventListener("dragover", event => {
-        event.preventDefault();
-        uploadArea.classList.add("dragover");
-    });
-
-    uploadArea.addEventListener("dragleave", () => {
-        uploadArea.classList.remove("dragover");
-    });
-
-    uploadArea.addEventListener("drop", event => {
-        event.preventDefault();
-        uploadArea.classList.remove("dragover");
-
-        const file = event.dataTransfer.files[0];
-
-        if (!file) return;
-
-        if (!file.name.toLowerCase().endsWith(".pdf")) {
-            showStatus("Solo puedes subir archivos PDF.", "error");
-            return;
-        }
-
-        if (file.size > 20 * 1024 * 1024) {
-            showStatus("El archivo supera los 20 MB.", "error");
-            return;
-        }
-
-        const transfer = new DataTransfer();
-        transfer.items.add(file);
-        pdfInput.files = transfer.files;
-        pdfInput.dispatchEvent(new Event("change"));
-    });
-
-    function showStatus(message, type) {
-        statusMessage.textContent = message;
-        statusMessage.className = "message " + type;
-    }
-
-    // Leer respuestas del servidor sin asumir que siempre son JSON
-    async function readApiResponse(response) {
-        const text = await response.text();
-
-        let data;
-
-        try {
-            data = JSON.parse(text);
-        } catch (error) {
-            console.error("Respuesta recibida del servidor:", text);
-
-            throw new Error(
-                "El servidor devolvió una respuesta inesperada. " +
-                "Comprueba que Flask esté funcionando y revisa la terminal."
-            );
-        }
-
-        if (!response.ok) {
-            throw new Error(data.error || "Ocurrió un error.");
-        }
-
-        return data;
-    }
-
-    // Analizar PDF
-    analyzeButton.addEventListener("click", async () => {
-        if (!selectedFile) {
-            showStatus("Primero selecciona un documento PDF.", "error");
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        formData.append("level", studentLevel);
-
-        analyzeButton.disabled = true;
-        analyzeButton.textContent = "⏳ Analizando tu documento...";
-
-        showStatus(
-            "LIND está leyendo tu documento y preparando tu ruta de aprendizaje. Esto puede tardar un momento. 💜",
-            "loading"
-        );
-
-        try {
-            const response = await fetch("/api/analyze", {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await readApiResponse(response);
-
-            documentId = data.document_id;
-
-            analysisResult.textContent = data.analysis;
-
-            analysisSection.classList.remove("hidden");
-            tutorSection.classList.remove("hidden");
-
-            chatBox.innerHTML = "";
-
-            addChatMessage(
-                "¡Holaaa! ✨ Ya revisé tu documento. Estoy listo para acompañarte. ¿Qué tema quieres entender primero?",
-                "bot"
-            );
-
-            chatHistory = [];
-
-            showStatus(
-                "¡Tu documento fue analizado correctamente! Ya puedes conversar con Lind Tutor. 🎉",
-                "success"
-            );
-
-            analysisSection.scrollIntoView({ behavior: "smooth" });
-
-        } catch (error) {
-            console.error(error);
-            showStatus(error.message, "error");
-
-        } finally {
-            analyzeButton.disabled = false;
-            analyzeButton.textContent = "✨ Analizar mi documento";
-        }
-    });
-
-    // Mostrar mensajes en el chat
-    function addChatMessage(message, type) {
-        const bubble = document.createElement("div");
-
-        bubble.className = "chat-message " +
-            (type === "user" ? "user-message" : "bot-message");
-
-        bubble.textContent = message;
-
-        chatBox.appendChild(bubble);
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // Conversar con Lind Tutor
-    chatForm.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        const message = chatInput.value.trim();
-
-        if (!message) return;
-
-        if (!documentId) {
-            addChatMessage(
-                "Primero necesitamos analizar tu documento PDF. 💜",
-                "bot"
-            );
-            return;
-        }
-
-        addChatMessage(message, "user");
-
-        chatHistory.push({
-            role: "user",
-            content: message
-        });
-
-        chatInput.value = "";
-        sendButton.disabled = true;
-        sendButton.textContent = "Pensando...";
-
-        const typingMessage = document.createElement("div");
-        typingMessage.className = "chat-message bot-message";
-        typingMessage.textContent = "Lind está pensando... ✨";
-        chatBox.appendChild(typingMessage);
-        chatBox.scrollTop = chatBox.scrollHeight;
-
-        try {
-            const response = await fetch("/api/tutor", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    document_id: documentId,
-                    message: message,
-                    history: chatHistory.slice(0, -1)
-                })
-            });
-
-            const data = await readApiResponse(response);
-
-            typingMessage.remove();
-
-            addChatMessage(data.answer, "bot");
-
-            chatHistory.push({
-                role: "assistant",
-                content: data.answer
-            });
-
-        } catch (error) {
-            typingMessage.remove();
-
-            addChatMessage(
-                "Lo siento, tuve un problema: " + error.message,
-                "bot"
-            );
-
-            // No conservar en el historial una pregunta que no fue respondida
-            chatHistory.pop();
-
-        } finally {
-            sendButton.disabled = false;
-            sendButton.textContent = "Enviar ✨";
-            chatInput.focus();
-        }
-    });
-</script>
-
-</body>
-</html>
